@@ -28,10 +28,16 @@
         /* Estilos FullCalendar */
         .fc-toolbar-title { font-size: 1.1rem !important; font-weight: 600; color: #333; }
         .fc-button-primary { background-color: var(--primary-color) !important; border-color: var(--primary-color) !important; box-shadow: none !important; }
-        .fc-event { cursor: pointer; border-radius: 4px; border: none; font-size: 0.85rem; padding: 2px 4px; margin-bottom: 2px; }
+        .fc-event { cursor: pointer; border-radius: 4px; border: none; }
+        /* Ajuste para que el título en la lista no sea tan grueso y permita saltos de línea */
+        .fc-list-event-title { font-weight: 500 !important; white-space: normal !important; }
         .fc-day-today { background-color: rgba(233, 30, 99, 0.05) !important; }
         .fc-list-event-dot { border-color: var(--primary-color) !important; }
         
+        /* Estilo para la ubicación en la vista de lista */
+        .list-event-location { font-size: 0.85rem; color: #6c757d; margin-top: 4px; display: flex; align-items: center; }
+        .list-event-location i { font-size: 0.8rem; margin-right: 4px; }
+
         /* Modal */
         .modal-header { background: var(--primary-color); color: white; border-bottom: none; }
         .modal-title { font-size: 1.1rem; font-weight: 600; }
@@ -98,27 +104,19 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             var calendarEl = document.getElementById('calendar');
-            
-            // Detectar si es celular para cambiar la vista
             var isMobile = window.innerWidth < 768;
 
             var calendar = new FullCalendar.Calendar(calendarEl, {
                 locale: 'es',
-                
-                // --- CONFIGURACIÓN DE FECHAS ---
-                initialDate: '2026-01-01', // Abre directo en Enero 2026
+                initialDate: '2026-01-01',
                 validRange: {
-                    start: '2026-01-01',   // Bloquea navegación antes de 2026
-                    end: '2027-01-01'      // Bloquea navegación después de 2026
+                    start: '2026-01-01',
+                    end: '2027-01-01'
                 },
-                // -------------------------------
-
-                // Clave API proporcionada
                 googleCalendarApiKey: 'AIzaSyD7w8Wpji0paq2ITnvngPvvH0lI4bNwCgI', 
                 initialView: isMobile ? 'listMonth' : 'dayGridMonth',
-                
                 headerToolbar: {
-                    left: 'prev,next today', // Botón Hoy mantenido
+                    left: 'prev,next today',
                     center: 'title',
                     right: 'dayGridMonth,listMonth'
                 },
@@ -128,21 +126,32 @@
                     list: 'Lista'
                 },
                 events: {
-                    // ID de Calendario proporcionado
                     googleCalendarId: 'ensenanza.hdm.ags@gmail.com',
                     className: 'gcal-event'
                 },
+                // --- NUEVA FUNCIÓN PARA AÑADIR UBICACIÓN EN LISTA ---
+                eventDidMount: function(info) {
+                    // Verificar si estamos en una vista de lista y si el evento tiene ubicación
+                    if (info.view.type.startsWith('list') && info.event.extendedProps.location) {
+                        // Buscar el elemento del título dentro de la fila del evento
+                        const titleElement = info.el.querySelector('.fc-list-event-title');
+                        if (titleElement) {
+                            // Crear un nuevo div para la ubicación con icono
+                            const locationDiv = document.createElement('div');
+                            locationDiv.className = 'list-event-location';
+                            locationDiv.innerHTML = `<i class="bi bi-geo-alt-fill"></i> ${info.event.extendedProps.location}`;
+                            // Añadirlo debajo del título
+                            titleElement.appendChild(locationDiv);
+                        }
+                    }
+                },
+                // ----------------------------------------------------
                 eventClick: function(info) {
-                    info.jsEvent.preventDefault(); // Evita que abra Google Calendar directamente
-                    
-                    // Llenar datos del Modal
+                    info.jsEvent.preventDefault();
                     document.getElementById('modalTitle').innerText = info.event.title;
-                    
-                    // Formato de Fecha amigable
                     const optionsDate = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
                     document.getElementById('modalDate').innerText = info.event.start.toLocaleDateString('es-MX', optionsDate);
                     
-                    // Formato de Hora
                     let timeText = 'Todo el día';
                     if (!info.event.allDay) {
                         timeText = info.event.start.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
@@ -152,7 +161,6 @@
                     }
                     document.getElementById('modalTime').innerText = timeText;
                     
-                    // Ubicación (ocultar si no hay)
                     const loc = info.event.extendedProps.location;
                     if (loc) {
                         document.getElementById('modalLocation').innerText = loc;
@@ -161,26 +169,16 @@
                         document.getElementById('locationContainer').style.display = 'none';
                     }
                     
-                    // Descripción
                     document.getElementById('modalDescription').innerText = info.event.extendedProps.description || 'Sin detalles adicionales.';
-                    
-                    // Botón para ir al calendario original
                     document.getElementById('gcalLink').href = info.event.url;
-
-                    // Mostrar Modal
                     var myModal = new bootstrap.Modal(document.getElementById('eventModal'));
                     myModal.show();
                 },
-                loading: function(bool) {
-                    if (bool) {
-                        // Podrías poner un spinner aquí si quisieras
-                    }
-                }
+                loading: function(bool) {}
             });
             calendar.render();
         });
 
-        // Registrar Service Worker
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js')
                 .then(reg => console.log('Registro de SW exitoso', reg))
