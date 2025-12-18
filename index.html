@@ -104,11 +104,21 @@
 
             var calendar = new FullCalendar.Calendar(calendarEl, {
                 locale: 'es',
+                
+                // --- CONFIGURACIÓN DE FECHAS ---
+                initialDate: '2026-01-01', // Abre directo en Enero 2026
+                validRange: {
+                    start: '2026-01-01',   // Bloquea navegación antes de 2026
+                    end: '2027-01-01'      // Bloquea navegación después de 2026
+                },
+                // -------------------------------
+
                 // Clave API proporcionada
                 googleCalendarApiKey: 'AIzaSyD7w8Wpji0paq2ITnvngPvvH0lI4bNwCgI', 
                 initialView: isMobile ? 'listMonth' : 'dayGridMonth',
+                
                 headerToolbar: {
-                    left: 'prev,next',
+                    left: 'prev,next today', // Botón Hoy mantenido
                     center: 'title',
                     right: 'dayGridMonth,listMonth'
                 },
@@ -154,7 +164,7 @@
                     // Descripción
                     document.getElementById('modalDescription').innerText = info.event.extendedProps.description || 'Sin detalles adicionales.';
                     
-                    // Botón para ir al calendario original (opcional)
+                    // Botón para ir al calendario original
                     document.getElementById('gcalLink').href = info.event.url;
 
                     // Mostrar Modal
